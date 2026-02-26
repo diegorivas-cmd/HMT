@@ -76,7 +76,68 @@ with col2:
     if st.button("Generate Pre-migration Alerts"):
         st.balloons()
         st.success("Custom email templates drafted for high-risk clients!")
+# --- NEW SECTION: COMMUNICATION PREVIEW ---
+st.divider()
+st.markdown("### ✉️ Proactive Communication Generator")
+st.write("Select a client from the list to generate a personalized migration notice.")
 
+# Create a dropdown to select a client
+selected_domain = st.selectbox("Select a Domain to preview email:", df['Domain'].unique())
+
+# Get the data for the selected client
+client_row = df[df['Domain'] == selected_domain].iloc[0]
+status = client_row['Migration Status']
+
+# --- TEMPLATE LOGIC ---
+if "🔴 CRITICAL" in status:
+    template = f"""
+    **Subject:** URGENT: Action Required for your migration of {client_row['Domain']}
+    
+    Hi {client_row['Contact Email']},
+    
+    We are preparing to migrate your hosting account to our new high-performance servers. 
+    However, we noticed two items that require your immediate attention:
+    1. **DNS Update:** Your domain is managed externally (via {client_row['Current NS']}). You must update your A Record to [NEW_IP] on migration day.
+    2. **Backup Email:** Your current contact email is hosted on the domain being moved. 
+    
+    **Action Required:** Please provide an alternative email address (Gmail, Outlook, etc.) so we can stay in touch if your service is briefly interrupted.
+    """
+elif "🟡 WARNING: External DNS" in status:
+    template = f"""
+    **Subject:** Important: DNS Instructions for {client_row['Domain']}
+    
+    Hi {client_row['Contact Email']},
+    
+    Your migration is scheduled soon! We noticed your domain uses external nameservers ({client_row['Current NS']}). 
+    
+    To ensure zero downtime, please be ready to update your DNS settings once the migration is complete. Our team will provide the new IP address 24 hours before the move.
+    """
+elif "🟠 WARNING: Email Lockout" in status:
+    template = f"""
+    **Subject:** Safety Check: Backup contact info for {client_row['Domain']}
+    
+    Hi {client_row['Contact Email']},
+    
+    As we prepare for your migration, we noticed your contact email is linked to the domain we are moving. 
+    
+    To ensure you receive all technical updates, please reply to this email with a backup contact address (such as a personal Gmail or Yahoo account).
+    """
+else:
+    template = f"""
+    **Subject:** Good news: Your migration for {client_row['Domain']} is ready
+    
+    Hi {client_row['Contact Email']},
+    
+    Your account is fully compatible with our new servers. No manual action is required on your part. 
+    We will handle the transition automatically and notify you once it's complete.
+    """
+
+# Display the template in a nice box
+st.info(f"**Targeted Message for:** {selected_domain}")
+st.code(template, language="markdown")
+if st.button("Copy to Clipboard"):
+    st.toast("Template copied! (Feature placeholder)")
 # --- FOOTER ---
 st.divider()
+
 st.caption("HostPapa Acquisition Support - Internal MVP v1.0")
